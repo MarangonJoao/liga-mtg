@@ -202,6 +202,16 @@ function MainApp() {
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState('');
   const [quickNameInput, setQuickNameInput] = useState('');
+  const [profileNameDraft, setProfileNameDraft] = useState(() => {
+    try {
+      const saved = localStorage.getItem('mtg_liga_profile');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed?.name) return parsed.name;
+      }
+    } catch {}
+    return 'Planeswalker';
+  });
 
   const [profile, setProfile] = useState(() => {
     const defaultProfile = {
@@ -386,6 +396,23 @@ function MainApp() {
     try {
       localStorage.removeItem('mtg_liga_logged_in');
     } catch {}
+  };
+
+  // Mantém o rascunho do nome sincronizado caso o perfil mude por fora (ex: login Google)
+  useEffect(() => {
+    setProfileNameDraft(profile.name || '');
+  }, [profile.name]);
+
+  // Aplica a troca oficial de nome apenas ao sair do campo (onBlur) ou pressionar Enter
+  const commitProfileNameChange = () => {
+    const trimmed = profileNameDraft.trim();
+    if (!trimmed) {
+      setProfileNameDraft(profile.name);
+      return;
+    }
+    if (trimmed !== profile.name) {
+      handleUpdateProfileField('name', trimmed);
+    }
   };
 
   useEffect(() => {
@@ -1954,10 +1981,21 @@ function MainApp() {
                   <label className="block text-[11px] font-bold text-zinc-400 mb-1">Nome na Mesa</label>
                   <input
                     type="text"
-                    value={profile.name}
-                    onChange={(e) => handleUpdateProfileField('name', e.target.value)}
+                    value={profileNameDraft}
+                    onChange={(e) => setProfileNameDraft(e.target.value)}
+                    onBlur={commitProfileNameChange}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        commitProfileNameChange();
+                        e.currentTarget.blur();
+                      }
+                    }}
                     className="w-full bg-[#0B0D12] border border-zinc-800 rounded-xl px-3 py-2.5 text-sm text-white"
                   />
+                  <p className="text-[10px] text-zinc-500 mt-1">
+                    Salva automaticamente ao sair do campo ou apertar Enter.
+                  </p>
                 </div>
 
                 <div>
