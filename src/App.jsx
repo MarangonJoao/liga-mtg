@@ -25,7 +25,7 @@ import {
 } from 'lucide-react';
 
 // ============================================================================
-// INICIALIZAÇÃO DO FIREBASE (COLE SUAS CHAVES DO FIREBASE AQUI)
+// INICIALIZAÇÃO DO FIREBASE (SUBSTITUA PELAS SUAS CHAVES DO FIREBASE)
 // ============================================================================
 const firebaseConfig = {
 
@@ -44,7 +44,6 @@ const firebaseConfig = {
   measurementId: "G-78KYR0T309"
 
 };
-
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const googleProvider = new GoogleAuthProvider();
@@ -52,35 +51,118 @@ const db = getFirestore(app);
 const appId = typeof __app_id !== 'undefined' ? __app_id : 'mtg-commander-liga';
 
 // ============================================================================
-// COMPONENTE DE PROTEÇÃO CONTRA TELA BRANCA (DIAGNÓSTICO VISUAL)
+// CORES DE MANA E COMPONENTES VISUAIS
 // ============================================================================
+const MANA_COLORS = {
+  W: {
+    id: 'W',
+    name: 'Branco',
+    hex: '#F8E7B9',
+    bgCard: 'bg-gradient-to-br from-amber-100/20 to-stone-900',
+    accentBorder: 'border-amber-200/40',
+    badgeBg: 'bg-amber-200/20 border-amber-200/40 text-amber-100',
+    textMain: 'text-amber-50',
+    textSub: 'text-amber-200/80'
+  },
+  U: {
+    id: 'U',
+    name: 'Azul',
+    hex: '#0E68AB',
+    bgCard: 'bg-gradient-to-br from-sky-900/60 to-slate-950',
+    accentBorder: 'border-sky-400/40',
+    badgeBg: 'bg-sky-500/20 border-sky-400/40 text-sky-200',
+    textMain: 'text-sky-50',
+    textSub: 'text-sky-200/80'
+  },
+  B: {
+    id: 'B',
+    name: 'Preto',
+    hex: '#A69F9D',
+    bgCard: 'bg-gradient-to-br from-purple-950/60 to-zinc-950',
+    accentBorder: 'border-purple-400/40',
+    badgeBg: 'bg-purple-500/20 border-purple-400/40 text-purple-200',
+    textMain: 'text-zinc-100',
+    textSub: 'text-zinc-400'
+  },
+  R: {
+    id: 'R',
+    name: 'Vermelho',
+    hex: '#D3202A',
+    bgCard: 'bg-gradient-to-br from-rose-950/65 to-zinc-950',
+    accentBorder: 'border-rose-500/40',
+    badgeBg: 'bg-rose-500/20 border-rose-400/40 text-rose-200',
+    textMain: 'text-rose-50',
+    textSub: 'text-rose-200/80'
+  },
+  G: {
+    id: 'G',
+    name: 'Verde',
+    hex: '#00733E',
+    bgCard: 'bg-gradient-to-br from-emerald-950/65 to-zinc-950',
+    accentBorder: 'border-emerald-500/40',
+    badgeBg: 'bg-emerald-500/20 border-emerald-400/40 text-emerald-200',
+    textMain: 'text-emerald-50',
+    textSub: 'text-emerald-200/80'
+  },
+  C: {
+    id: 'C',
+    name: 'Incolor',
+    hex: '#94A3B8',
+    bgCard: 'bg-gradient-to-br from-slate-800/70 to-zinc-950',
+    accentBorder: 'border-slate-400/40',
+    badgeBg: 'bg-slate-500/20 border-slate-400/40 text-slate-200',
+    textMain: 'text-slate-100',
+    textSub: 'text-slate-300/80'
+  }
+};
+
+function ManaPip({ colorKey, size = 'sm' }) {
+  const c = MANA_COLORS[colorKey] || MANA_COLORS.C;
+  const dims = size === 'lg' ? 'w-7 h-7 text-xs' : 'w-4 h-4 text-[9px]';
+  return (
+    <span
+      className={`${dims} rounded-full inline-flex items-center justify-center font-black border border-black/30 shadow-sm shrink-0`}
+      style={{ backgroundColor: c.hex, color: colorKey === 'W' ? '#18181B' : '#FFFFFF' }}
+      title={c.name}
+    >
+      {c.id}
+    </span>
+  );
+}
+
+function PlaneswalkerSparkIcon({ className = 'w-6 h-6' }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className}>
+      <path d="M12 1L9.2 9.2L1 12L9.2 14.8L12 23L14.8 14.8L23 12L14.8 9.2L12 1Z" />
+    </svg>
+  );
+}
+
 class ErrorBoundary extends React.Component {
   constructor(props) {
     super(props);
-    this.state = { hasError: false, errorMessage: '' };
+    this.state = { hasError: false, errorMsg: '' };
   }
   static getDerivedStateFromError(error) {
-    return { hasError: true, errorMessage: error?.message || String(error) };
+    return { hasError: true, errorMsg: error?.message || 'Erro inesperado na interface.' };
   }
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-[100dvh] bg-[#0B0D12] text-zinc-100 flex flex-col items-center justify-center p-6 text-center font-sans">
-          <div className="max-w-md bg-[#141821] border border-red-500/50 rounded-2xl p-6 space-y-4 shadow-2xl">
-            <h2 className="text-lg font-black text-red-400">Ops! Algo travou na tela</h2>
-            <p className="text-xs text-zinc-300 bg-[#0B0D12] p-3 rounded-xl border border-zinc-800 font-mono break-all">
-              {this.state.errorMessage}
-            </p>
-            <button
-              onClick={() => {
-                try { localStorage.clear(); } catch {}
-                window.location.reload();
-              }}
-              className="w-full py-3 rounded-xl bg-amber-500 text-zinc-950 text-xs font-black"
-            >
-              Limpar Cache e Recarregar Aplicativo
-            </button>
+        <div className="min-h-screen bg-[#0B0D12] text-white flex flex-col items-center justify-center p-6 text-center space-y-4">
+          <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/40 max-w-md space-y-2">
+            <h2 className="text-lg font-black text-rose-300">Ops! Algo deu errado na tela</h2>
+            <p className="text-xs text-zinc-300 font-mono break-all">{this.state.errorMsg}</p>
           </div>
+          <button
+            onClick={() => {
+              try { localStorage.clear(); } catch {}
+              window.location.reload();
+            }}
+            className="px-4 py-2.5 rounded-xl bg-amber-500 text-zinc-950 font-black text-xs"
+          >
+            Resetar Cache e Recarregar
+          </button>
         </div>
       );
     }
@@ -89,191 +171,16 @@ class ErrorBoundary extends React.Component {
 }
 
 // ============================================================================
-// TEMAS DE MANA OFICIAIS MTG E ÍCONES SVG
+// BASE DE DADOS INICIAL DA LIGA (LIMPA PARA JOGADORES REAIS)
 // ============================================================================
-const MANA_COLORS = {
-  W: {
-    id: 'W',
-    name: 'Branco',
-    bgCard: 'bg-gradient-to-br from-[#F9F6EE] via-[#EFE7D1] to-[#DFD3B0]',
-    textMain: 'text-zinc-900',
-    textSub: 'text-zinc-700',
-    accentBorder: 'border-amber-400/80',
-    badgeBg: 'bg-amber-100 text-amber-950 border-amber-300',
-    dot: 'bg-[#F8E7B9] border border-amber-500',
-    hex: '#F8E7B9'
-  },
-  U: {
-    id: 'U',
-    name: 'Azul',
-    bgCard: 'bg-gradient-to-br from-[#0E2439] via-[#12395B] to-[#0B1C2D]',
-    textMain: 'text-sky-50',
-    textSub: 'text-sky-200/80',
-    accentBorder: 'border-sky-400/60',
-    badgeBg: 'bg-sky-950/80 text-sky-200 border-sky-500/50',
-    dot: 'bg-[#0E68AB] border border-sky-300',
-    hex: '#0E68AB'
-  },
-  B: {
-    id: 'B',
-    name: 'Preto',
-    bgCard: 'bg-gradient-to-br from-[#191522] via-[#271F35] to-[#110E17]',
-    textMain: 'text-purple-50',
-    textSub: 'text-purple-200/75',
-    accentBorder: 'border-purple-500/60',
-    badgeBg: 'bg-purple-950/90 text-purple-200 border-purple-500/50',
-    dot: 'bg-[#4B3969] border border-purple-300',
-    hex: '#6B4C9A'
-  },
-  R: {
-    id: 'R',
-    name: 'Vermelho',
-    bgCard: 'bg-gradient-to-br from-[#3C1414] via-[#5E1C19] to-[#280B0B]',
-    textMain: 'text-rose-50',
-    textSub: 'text-rose-200/80',
-    accentBorder: 'border-rose-500/60',
-    badgeBg: 'bg-rose-950/90 text-rose-200 border-rose-500/50',
-    dot: 'bg-[#D3202A] border border-rose-300',
-    hex: '#D3202A'
-  },
-  G: {
-    id: 'G',
-    name: 'Verde',
-    bgCard: 'bg-gradient-to-br from-[#102A1D] via-[#17422C] to-[#0B1E14]',
-    textMain: 'text-emerald-50',
-    textSub: 'text-emerald-200/80',
-    accentBorder: 'border-emerald-500/60',
-    badgeBg: 'bg-emerald-950/90 text-emerald-200 border-emerald-500/50',
-    dot: 'bg-[#00733E] border border-emerald-300',
-    hex: '#00733E'
-  },
-  C: {
-    id: 'C',
-    name: 'Incolor / Eldrazi',
-    bgCard: 'bg-gradient-to-br from-[#23262E] via-[#343946] to-[#171920]',
-    textMain: 'text-slate-100',
-    textSub: 'text-slate-300/80',
-    accentBorder: 'border-slate-400/50',
-    badgeBg: 'bg-slate-800/90 text-slate-200 border-slate-500/50',
-    dot: 'bg-[#94A3B8] border border-slate-200',
-    hex: '#94A3B8'
-  }
-};
+const INITIAL_DECKS = [];
 
-const PlaneswalkerSparkIcon = ({ className = "w-5 h-5" }) => (
-  <svg viewBox="0 0 24 24" fill="currentColor" className={className}>
-    <path d="M12 1L9.8 8.5L3 6L8.2 11.8L2 16L9.5 15.2L12 23L14.5 15.2L22 16L15.8 11.8L21 6L14.2 8.5L12 1Z" />
-  </svg>
-);
-
-const ManaPip = ({ colorKey, size = "sm" }) => {
-  const c = MANA_COLORS[colorKey] || MANA_COLORS.C;
-  const dim = size === "lg" ? "w-6 h-6 text-xs" : "w-4 h-4 text-[10px]";
-  return (
-    <span
-      title={c.name}
-      className={`inline-flex items-center justify-center rounded-full font-extrabold shadow-sm ${dim} ${c.dot} ${
-        colorKey === 'W' ? 'text-zinc-900' : 'text-white'
-      }`}
-    >
-      {colorKey}
-    </span>
-  );
-};
-
-// ============================================================================
-// BASE DE DADOS INICIAL DA LIGA (EXEMPLO PRONTO PARA JOGAR)
-// ============================================================================
-const INITIAL_DECKS = [
-  {
-    id: 'deck-1',
-    name: 'Urza, Lord High Artificer',
-    owner: 'Mike',
-    colors: ['U'],
-    bracket: 'Bracket 4 • Otimizado',
-    link: 'https://www.moxfield.com/',
-    gamesPlayed: 8,
-    wins: 3
-  },
-  {
-    id: 'deck-2',
-    name: 'Atraxa, Praetors\' Voice',
-    owner: 'Lucas',
-    colors: ['W', 'U', 'B', 'G'],
-    bracket: 'Bracket 3 • Upgraded',
-    link: 'https://archidekt.com/',
-    gamesPlayed: 9,
-    wins: 3
-  },
-  {
-    id: 'deck-3',
-    name: 'Krenko, Mob Boss',
-    owner: 'Ana',
-    colors: ['R'],
-    bracket: 'Bracket 3 • Upgraded',
-    link: 'https://www.moxfield.com/',
-    gamesPlayed: 8,
-    wins: 2
-  },
-  {
-    id: 'deck-4',
-    name: 'Gishath, Sun\'s Avatar',
-    owner: 'Pedro',
-    colors: ['W', 'R', 'G'],
-    bracket: 'Bracket 2 • Core',
-    link: 'https://www.ligamagic.com.br/',
-    gamesPlayed: 7,
-    wins: 1
-  }
-];
-
-const INITIAL_TOURNAMENTS = {
-  'LIGA-NOV': {
-    code: 'LIGA-NOV',
-    name: 'Liga Commander • Temporada Oficial',
-    createdAt: '01/11/2026',
-    standings: {
-      Mike: { points: 14, wins: 3, games: 8, kills: 7, theme: 'U', favoriteCommander: 'Urza, Lord High Artificer' },
-      Lucas: { points: 15, wins: 3, games: 9, kills: 6, theme: 'G', favoriteCommander: 'Atraxa, Praetors\' Voice' },
-      Ana: { points: 11, wins: 2, games: 8, kills: 5, theme: 'R', favoriteCommander: 'Krenko, Mob Boss' },
-      Pedro: { points: 8, wins: 1, games: 7, kills: 3, theme: 'W', favoriteCommander: 'Gishath, Sun\'s Avatar' }
-    },
-    events: [
-      {
-        id: 'ev-1',
-        title: 'Mesa Oficial #04 • Rodada Dupla',
-        date: '2026-12-05',
-        time: '19:30',
-        location: 'Casa do Lucas',
-        confirmed: ['Mike', 'Lucas', 'Ana', 'Pedro']
-      }
-    ],
-    history: [
-      {
-        id: 'm-101',
-        date: '28/11/2026',
-        winner: 'Mike',
-        winnerDeck: 'Urza, Lord High Artificer',
-        turns: 9,
-        players: ['Mike', 'Lucas', 'Ana', 'Pedro']
-      },
-      {
-        id: 'm-102',
-        date: '24/11/2026',
-        winner: 'Lucas',
-        winnerDeck: 'Atraxa, Praetors\' Voice',
-        turns: 11,
-        players: ['Mike', 'Lucas', 'Ana', 'Pedro']
-      }
-    ],
-    activeMatch: null
-  }
-};
+const INITIAL_TOURNAMENTS = {};
 
 const SCORING_RULES = {
-  1: 4, // 1º Lugar (Vencedor da Mesa)
-  2: 2, // 2º Lugar
-  3: 1, // 3º Lugar
+  1: 3, // 1º Lugar (Vencedor da Mesa)
+  2: 1, // 2º Lugar
+  3: 0, // 3º Lugar
   4: 0  // 4º Lugar
 };
 
@@ -283,7 +190,7 @@ const SCORING_RULES = {
 function MainApp() {
   const [user, setUser] = useState(null);
   const [syncStatus, setSyncStatus] = useState('local');
-  const [activeTab, setActiveTab] = useState('play');
+  const [activeTab, setActiveTab] = useState('league');
 
   const [isAuthenticated, setIsAuthenticated] = useState(() => {
     try {
@@ -298,13 +205,13 @@ function MainApp() {
 
   const [profile, setProfile] = useState(() => {
     const defaultProfile = {
-      name: 'Mike',
+      name: 'Planeswalker',
       email: '',
       photoURL: '',
-      title: 'Arquimago de Tolaria',
+      title: 'Planeswalker da Liga',
       favoriteTheme: 'U',
-      signatureCommander: 'Urza, Lord High Artificer',
-      monthlyTrophies: 2
+      signatureCommander: 'Meu Comandante',
+      monthlyTrophies: 0
     };
     try {
       const saved = localStorage.getItem('mtg_liga_profile');
@@ -321,26 +228,39 @@ function MainApp() {
   const [decks, setDecks] = useState(() => {
     try {
       const saved = localStorage.getItem('mtg_liga_decks');
-      return saved ? JSON.parse(saved) : INITIAL_DECKS;
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        return Array.isArray(parsed) ? parsed.filter((d) => !['deck-1', 'deck-2', 'deck-3', 'deck-4'].includes(d.id)) : [];
+      }
+      return [];
     } catch {
-      return INITIAL_DECKS;
+      return [];
     }
   });
 
   const [tournaments, setTournaments] = useState(() => {
     try {
       const saved = localStorage.getItem('mtg_liga_tournaments');
-      return saved ? JSON.parse(saved) : INITIAL_TOURNAMENTS;
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && typeof parsed === 'object') {
+          const cleaned = { ...parsed };
+          delete cleaned['LIGA-NOV'];
+          return cleaned;
+        }
+      }
+      return {};
     } catch {
-      return INITIAL_TOURNAMENTS;
+      return {};
     }
   });
 
   const [activeTournamentCode, setActiveTournamentCode] = useState(() => {
     try {
-      return localStorage.getItem('mtg_liga_active_code') || 'LIGA-NOV';
+      const saved = localStorage.getItem('mtg_liga_active_code');
+      return saved && saved !== 'LIGA-NOV' ? saved : '';
     } catch {
-      return 'LIGA-NOV';
+      return '';
     }
   });
 
@@ -359,43 +279,18 @@ function MainApp() {
     } catch {}
   }, [profile, decks, tournaments, activeTournamentCode]);
 
-  const currentTournament = tournaments[activeTournamentCode] || Object.values(tournaments)[0] || INITIAL_TOURNAMENTS['LIGA-NOV'];
+  const currentTournament =
+    (activeTournamentCode && tournaments[activeTournamentCode]) ||
+    Object.values(tournaments)[0] ||
+    null;
   const activeMatch = currentTournament?.activeMatch || null;
 
   // ==========================================================================
-  // AUTENTICAÇÃO GOOGLE E SINCRONIZAÇÃO FIREBASE
+  // AUTENTICAÇÃO (GOOGLE + ACESSO RÁPIDO) E SINCRONIZAÇÃO DE PERFIL
   // ==========================================================================
   useEffect(() => {
-    const initTokenAuth = async () => {
-      try {
-        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-          await signInWithCustomToken(auth, __initial_auth_token);
-        }
-      } catch (err) {
-        console.warn(err);
-      }
-    };
-    initTokenAuth();
-
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-      setUser(currentUser);
-      if (currentUser) {
-        setSyncStatus('synced');
-        if (!currentUser.isAnonymous) {
-          const rawName = currentUser.displayName || currentUser.email?.split('@')[0] || 'Planeswalker';
-          const firstName = rawName.split(' ')[0] || 'Planeswalker';
-          setProfile((prev) => ({
-            ...prev,
-            name: firstName,
-            email: currentUser.email || prev?.email || '',
-            photoURL: currentUser.photoURL || prev?.photoURL || ''
-          }));
-          setIsAuthenticated(true);
-          try {
-            localStorage.setItem('mtg_liga_logged_in', 'true');
-          } catch {}
-        }
-      }
+    const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
+      setUser(firebaseUser || null);
     });
     return () => unsubscribe();
   }, []);
@@ -405,26 +300,18 @@ function MainApp() {
     setAuthLoading(true);
     try {
       const result = await signInWithPopup(auth, googleProvider);
-      const googleUser = result?.user;
-      const rawName = googleUser?.displayName || googleUser?.email?.split('@')[0] || 'Planeswalker';
-      const firstName = rawName.split(' ')[0] || 'Planeswalker';
-
+      const googleUser = result.user;
+      const firstName = googleUser.displayName ? googleUser.displayName.split(' ')[0] : 'Planeswalker';
       setProfile((prev) => ({
         ...prev,
         name: firstName,
-        email: googleUser?.email || '',
-        photoURL: googleUser?.photoURL || ''
+        email: googleUser.email || '',
+        photoURL: googleUser.photoURL || ''
       }));
       setIsAuthenticated(true);
-      try {
-        localStorage.setItem('mtg_liga_logged_in', 'true');
-      } catch {}
+      try { localStorage.setItem('mtg_liga_logged_in', 'true'); } catch {}
     } catch (err) {
-      if (firebaseConfig.apiKey === 'demo') {
-        setAuthError('O Firebase ainda está no modo demo. Cole suas chaves do Firebase no topo do App.jsx e ative o provedor Google — ou entre com seu nome abaixo!');
-      } else {
-        setAuthError(err?.message || 'Não foi possível concluir o login com o Google.');
-      }
+      setAuthError('Não foi possível conectar com o Google. Verifique suas chaves do Firebase ou use o acesso rápido abaixo.');
     } finally {
       setAuthLoading(false);
     }
@@ -447,6 +334,47 @@ function MainApp() {
         localStorage.setItem('mtg_liga_logged_in', 'true');
       } catch {}
       setAuthLoading(false);
+    }
+  };
+
+  // Atualiza dados do perfil e reflete imediatamente na mesa, torneio ativo e decks
+  const handleUpdateProfileField = (field, value) => {
+    const oldName = profile.name;
+    setProfile((prev) => ({ ...prev, [field]: value }));
+
+    if (field === 'name' && value.trim() && value.trim() !== oldName) {
+      const newName = value.trim();
+      setSetupSeats((prev) =>
+        prev.map((s) => (s.playerName === oldName ? { ...s, playerName: newName } : s))
+      );
+      setDecks((prev) =>
+        prev.map((d) => (d.owner === oldName ? { ...d, owner: newName } : d))
+      );
+      if (currentTournament?.standings?.[oldName]) {
+        updateCurrentTournament((t) => {
+          const nextStandings = { ...(t.standings || {}) };
+          const oldStats = nextStandings[oldName];
+          delete nextStandings[oldName];
+          nextStandings[newName] = {
+            ...oldStats,
+            theme: profile.favoriteTheme || oldStats.theme,
+            favoriteCommander: profile.signatureCommander || oldStats.favoriteCommander
+          };
+          return { ...t, standings: nextStandings };
+        });
+      }
+    } else if ((field === 'favoriteTheme' || field === 'signatureCommander') && currentTournament?.standings?.[oldName]) {
+      updateCurrentTournament((t) => ({
+        ...t,
+        standings: {
+          ...t.standings,
+          [oldName]: {
+            ...t.standings[oldName],
+            theme: field === 'favoriteTheme' ? value : t.standings[oldName].theme,
+            favoriteCommander: field === 'signatureCommander' ? value : t.standings[oldName].favoriteCommander
+          }
+        }
+      }));
     }
   };
 
@@ -512,14 +440,67 @@ function MainApp() {
   // ==========================================================================
   // ESTADOS DE MODAIS E CONFIGURAÇÃO DE PARTIDA
   // ==========================================================================
-  const [setupSeats, setSetupSeats] = useState([
-    { seatIndex: 0, playerName: 'Mike', deckId: 'deck-1', theme: 'U' },
-    { seatIndex: 1, playerName: 'Lucas', deckId: 'deck-2', theme: 'G' },
-    { seatIndex: 2, playerName: 'Ana', deckId: 'deck-3', theme: 'R' },
-    { seatIndex: 3, playerName: 'Pedro', deckId: 'deck-4', theme: 'W' }
+  const [setupSeats, setSetupSeats] = useState(() => [
+    { seatIndex: 0, playerName: profile.name || 'Jogador 1', deckId: 'custom', theme: profile.favoriteTheme || 'U' }
   ]);
   const [startingLifeOption, setStartingLifeOption] = useState(40);
   const [tableOrientation, setTableOrientation] = useState('cross');
+
+  // Sincroniza os assentos da configuração com os jogadores inscritos na liga ativa
+  useEffect(() => {
+    const leagueMembers = Object.entries(currentTournament?.standings || {});
+    if (leagueMembers.length > 0) {
+      setSetupSeats(
+        leagueMembers.map(([name, stats], idx) => {
+          const playerDeck = decks.find((d) => d.owner === name);
+          return {
+            seatIndex: idx,
+            playerName: name,
+            deckId: playerDeck ? playerDeck.id : 'custom',
+            theme: stats?.theme || playerDeck?.colors?.[0] || 'C'
+          };
+        })
+      );
+    } else if (profile.name) {
+      setSetupSeats([
+        {
+          seatIndex: 0,
+          playerName: profile.name,
+          deckId: 'custom',
+          theme: profile.favoriteTheme || 'U'
+        }
+      ]);
+    }
+  }, [currentTournament?.code, Object.keys(currentTournament?.standings || {}).join('|'), decks.length, profile.name]);
+
+  const handleAddSeat = () => {
+    if (setupSeats.length >= 6) {
+      showToast('Máximo de 6 jogadores por mesa.');
+      return;
+    }
+    const nextIdx = setupSeats.length;
+    setSetupSeats((prev) => [
+      ...prev,
+      {
+        seatIndex: nextIdx,
+        playerName: `Jogador ${nextIdx + 1}`,
+        deckId: 'custom',
+        theme: 'C'
+      }
+    ]);
+  };
+
+  const handleRemoveSeat = (idxToRemove) => {
+    if (setupSeats.length <= 2) {
+      showToast('A mesa precisa de pelo menos 2 jogadores.');
+      return;
+    }
+    setSetupSeats((prev) =>
+      prev
+        .filter((_, idx) => idx !== idxToRemove)
+        .map((seat, idx) => ({ ...seat, seatIndex: idx }))
+    );
+  };
   const [diceModalOpen, setDiceModalOpen] = useState(false);
   const [diceResult, setDiceResult] = useState(null);
   const [cmdDamageModalSeat, setCmdDamageModalSeat] = useState(null);
@@ -726,7 +707,7 @@ function MainApp() {
     });
   };
 
-  const handleFinalizeMatch = (winnerSeatIndex) => {
+  const handleFinalizeMatch = (winnerSeatIndex, isDraw = false) => {
     if (!activeMatch) return;
 
     const rankedPlayers = [...activeMatch.players].sort((a, b) => {
@@ -737,13 +718,15 @@ function MainApp() {
       return orderB - orderA;
     });
 
-    const winnerObj = activeMatch.players.find((p) => p.seatIndex === winnerSeatIndex) || rankedPlayers[0];
+    const winnerObj = isDraw
+      ? { playerName: 'Empate na Mesa', deckName: 'Todos os Comandantes' }
+      : activeMatch.players.find((p) => p.seatIndex === winnerSeatIndex) || rankedPlayers[0];
 
     setDecks((prev) =>
       prev.map((d) => {
         const playedThisMatch = activeMatch.players.find((p) => p.deckId === d.id);
         if (!playedThisMatch) return d;
-        const won = playedThisMatch.seatIndex === winnerSeatIndex;
+        const won = !isDraw && playedThisMatch.seatIndex === winnerSeatIndex;
         return {
           ...d,
           gamesPlayed: d.gamesPlayed + 1,
@@ -752,55 +735,57 @@ function MainApp() {
       })
     );
 
-    updateCurrentTournament((t) => {
-      const nextStandings = { ...(t.standings || {}) };
+    if (currentTournament) {
+      updateCurrentTournament((t) => {
+        const nextStandings = { ...(t.standings || {}) };
 
-      rankedPlayers.forEach((p, idx) => {
-        const place = idx + 1;
-        const earnedPts = SCORING_RULES[place] ?? 0;
-        const prevStats = nextStandings[p.playerName] || {
-          points: 0,
-          wins: 0,
-          games: 0,
-          kills: 0,
-          theme: p.theme || 'C',
-          favoriteCommander: p.deckName
+        rankedPlayers.forEach((p, idx) => {
+          const place = idx + 1;
+          const earnedPts = isDraw ? 1 : (SCORING_RULES[place] ?? 0);
+          const prevStats = nextStandings[p.playerName] || {
+            points: 0,
+            wins: 0,
+            games: 0,
+            kills: 0,
+            theme: p.theme || 'C',
+            favoriteCommander: p.deckName
+          };
+
+          nextStandings[p.playerName] = {
+            ...prevStats,
+            points: prevStats.points + earnedPts,
+            wins: prevStats.wins + (!isDraw && place === 1 ? 1 : 0),
+            games: prevStats.games + 1,
+            theme: p.theme || prevStats.theme,
+            favoriteCommander: p.deckName || prevStats.favoriteCommander
+          };
+        });
+
+        const newHistoryRecord = {
+          id: `m-${Date.now()}`,
+          date: new Date().toLocaleDateString('pt-BR'),
+          winner: winnerObj.playerName,
+          winnerDeck: winnerObj.deckName,
+          turns: activeMatch.turnNumber,
+          players: activeMatch.players.map((p) => p.playerName)
         };
 
-        nextStandings[p.playerName] = {
-          ...prevStats,
-          points: prevStats.points + earnedPts,
-          wins: prevStats.wins + (place === 1 ? 1 : 0),
-          games: prevStats.games + 1,
-          theme: p.theme || prevStats.theme,
-          favoriteCommander: p.deckName || prevStats.favoriteCommander
+        return {
+          ...t,
+          standings: nextStandings,
+          history: [newHistoryRecord, ...(t.history || [])],
+          activeMatch: null
         };
       });
-
-      const newHistoryRecord = {
-        id: `m-${Date.now()}`,
-        date: new Date().toLocaleDateString('pt-BR'),
-        winner: winnerObj.playerName,
-        winnerDeck: winnerObj.deckName,
-        turns: activeMatch.turnNumber,
-        players: activeMatch.players.map((p) => p.playerName)
-      };
-
-      return {
-        ...t,
-        standings: nextStandings,
-        history: [newHistoryRecord, ...(t.history || [])],
-        activeMatch: null
-      };
-    });
+    }
 
     setFinishModalOpen(false);
     setActiveTab('league');
-    showToast(`Vitória registrada para ${winnerObj.playerName}! Ranking atualizado.`);
+    showToast(isDraw ? 'Empate registrado (+1 pt para todos)!' : `Vitória registrada para ${winnerObj.playerName}!`);
   };
 
   // ==========================================================================
-  // LÓGICA DE TORNEIOS, AGENDA E DECKS
+  // LÓGICA DE TORNEIOS, AGENDA E DECKS (COM REGISTRO REAL DE PARTICIPANTES)
   // ==========================================================================
   const handleCreateTournament = async (e) => {
     e.preventDefault();
@@ -846,10 +831,53 @@ function MainApp() {
     const code = joinCodeInput.trim().toUpperCase();
     if (!code) return;
 
-    if (tournaments[code]) {
+    const registerMemberInTournament = async (tourneyData) => {
+      const updatedStandings = { ...(tourneyData.standings || {}) };
+      if (!updatedStandings[profile.name]) {
+        updatedStandings[profile.name] = {
+          points: 0,
+          wins: 0,
+          games: 0,
+          kills: 0,
+          theme: profile.favoriteTheme || 'C',
+          favoriteCommander: profile.signatureCommander || 'Comandante'
+        };
+      }
+      const updatedTourney = { ...tourneyData, standings: updatedStandings };
+      setTournaments((prev) => ({ ...prev, [code]: updatedTourney }));
       setActiveTournamentCode(code);
       setJoinCodeInput('');
-      showToast(`Conectado ao torneio ${tournaments[code].name}!`);
+
+      // Preenche os assentos da mesa com os jogadores reais do torneio
+      const memberNames = Object.keys(updatedStandings);
+      if (memberNames.length > 0) {
+        setSetupSeats((prev) =>
+          prev.map((seat, idx) =>
+            memberNames[idx]
+              ? {
+                  ...seat,
+                  playerName: memberNames[idx],
+                  theme: updatedStandings[memberNames[idx]]?.theme || seat.theme
+                }
+              : seat
+          )
+        );
+      }
+
+      if (user && firebaseConfig.apiKey !== 'demo') {
+        try {
+          await setDoc(
+            doc(db, 'artifacts', appId, 'public', 'data', 'tournaments', code),
+            { standings: updatedStandings },
+            { merge: true }
+          );
+        } catch {}
+      }
+      showToast(`Você entrou no torneio ${updatedTourney.name}!`);
+    };
+
+    if (tournaments[code]) {
+      await registerMemberInTournament(tournaments[code]);
       return;
     }
 
@@ -857,11 +885,7 @@ function MainApp() {
       try {
         const snap = await getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'tournaments', code));
         if (snap.exists()) {
-          const data = snap.data();
-          setTournaments((prev) => ({ ...prev, [code]: data }));
-          setActiveTournamentCode(code);
-          setJoinCodeInput('');
-          showToast(`Entrou no torneio ${data.name}!`);
+          await registerMemberInTournament(snap.data());
           return;
         }
       } catch {}
@@ -1204,34 +1228,45 @@ function MainApp() {
                       </label>
                       <div className="grid grid-cols-2 gap-1.5 bg-[#0B0D12] p-1 rounded-xl border border-zinc-800">
                         <button
+                          type="button"
                           onClick={() => setTableOrientation('cross')}
                           className={`py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1 ${
                             tableOrientation === 'cross'
                               ? 'bg-zinc-700 text-white shadow'
-                              : 'text-zinc-400'
+                              : 'text-zinc-400 hover:text-white'
                           }`}
                         >
-                          <LayoutGrid className="w-3.5 h-3.5" /> Mesa
+                          <LayoutGrid className="w-3.5 h-3.5" /> Cruz
                         </button>
                         <button
-                          onClick={() => setTableOrientation('standard')}
+                          type="button"
+                          onClick={() => setTableOrientation('forward')}
                           className={`py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1 ${
-                            tableOrientation === 'standard'
+                            tableOrientation === 'forward'
                               ? 'bg-zinc-700 text-white shadow'
-                              : 'text-zinc-400'
+                              : 'text-zinc-400 hover:text-white'
                           }`}
                         >
-                          <Smartphone className="w-3.5 h-3.5" /> Tela
+                          <Smartphone className="w-3.5 h-3.5" /> Frente
                         </button>
                       </div>
                     </div>
                   </div>
 
-                  {/* Assentos dos 4 Jogadores */}
+                  {/* Assentos Dinâmicos da Mesa */}
                   <div className="space-y-2.5">
-                    <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-400">
-                      Jogadores na Mesa ({setupSeats.length})
-                    </label>
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+                        Jogadores na Mesa ({setupSeats.length}) • {currentTournament ? `${Object.keys(currentTournament.standings || {}).length} na liga` : 'Sem liga'}
+                      </label>
+                      <button
+                        type="button"
+                        onClick={handleAddSeat}
+                        className="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-amber-300 text-[11px] font-bold flex items-center gap-1"
+                      >
+                        <Plus className="w-3.5 h-3.5" /> Adicionar Jogador
+                      </button>
+                    </div>
                     {setupSeats.map((seat, idx) => (
                       <div
                         key={seat.seatIndex}
@@ -1253,6 +1288,16 @@ function MainApp() {
                             placeholder="Nome do jogador"
                             className="flex-1 bg-zinc-900 border border-zinc-700/80 rounded-lg px-2.5 py-1.5 text-sm font-semibold text-white focus:outline-none focus:border-amber-500"
                           />
+                          {setupSeats.length > 2 && (
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveSeat(idx)}
+                              title="Remover jogador da mesa"
+                              className="p-1.5 rounded-lg bg-zinc-900 hover:bg-rose-950/60 border border-zinc-800 text-zinc-400 hover:text-rose-300"
+                            >
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+                          )}
                           <div className="flex items-center gap-1">
                             {Object.keys(MANA_COLORS).map((cKey) => (
                               <button
@@ -1316,12 +1361,21 @@ function MainApp() {
                  TELA DE PARTIDA ATIVA (CONTADOR DE VIDA EM TEMPO REAL)
                  ============================================================== */
               <div className="fixed inset-0 z-40 bg-[#07090D] flex flex-col">
-                <div className="grid grid-cols-2 grid-rows-2 flex-1 gap-1.5 p-1.5">
+                <div
+                  className={`grid flex-1 gap-1.5 p-1.5 ${
+                    activeMatch.players.length <= 2
+                      ? 'grid-cols-1 grid-rows-2 sm:grid-cols-2 sm:grid-rows-1'
+                      : activeMatch.players.length <= 4
+                      ? 'grid-cols-2 grid-rows-2'
+                      : 'grid-cols-2 grid-rows-3'
+                  }`}
+                >
                   {activeMatch.players.map((player) => {
                     const theme = MANA_COLORS[player.theme] || MANA_COLORS.C;
                     const isTurn = activeMatch.activeSeat === player.seatIndex;
                     const isEliminated = player.eliminatedOrder !== null;
-                    const rotateTopRow = tableOrientation === 'cross' && player.seatIndex < 2;
+                    const topRowCount = Math.ceil(activeMatch.players.length / 2);
+                    const rotateTopRow = tableOrientation === 'cross' && player.seatIndex < topRowCount;
 
                     return (
                       <div
@@ -1497,30 +1551,36 @@ function MainApp() {
                   <span className="text-[10px] font-bold uppercase tracking-wider text-amber-400">
                     Torneio Ativo
                   </span>
-                  <h2 className="text-base font-black text-white">{currentTournament.name}</h2>
+                  <h2 className="text-base font-black text-white">
+                    {currentTournament ? currentTournament.name : 'Nenhum torneio ativo'}
+                  </h2>
                 </div>
 
-                <button
-                  onClick={handleCopyInviteCode}
-                  className="px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 text-xs font-mono font-bold flex items-center gap-1.5 hover:bg-amber-500/25"
-                >
-                  {copiedCode ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                  {activeTournamentCode}
-                </button>
+                {currentTournament && (
+                  <button
+                    onClick={handleCopyInviteCode}
+                    className="px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 text-xs font-mono font-bold flex items-center gap-1.5 hover:bg-amber-500/25"
+                  >
+                    {copiedCode ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                    {activeTournamentCode}
+                  </button>
+                )}
               </div>
 
               <div className="flex flex-wrap items-center gap-2 pt-1">
-                <select
-                  value={activeTournamentCode}
-                  onChange={(e) => setActiveTournamentCode(e.target.value)}
-                  className="flex-1 min-w-[160px] bg-[#0B0D12] border border-zinc-800 rounded-xl px-3 py-2 text-xs font-semibold text-zinc-200"
-                >
-                  {Object.values(tournaments).map((t) => (
-                    <option key={t.code} value={t.code}>
-                      {t.name} ({t.code})
-                    </option>
-                  ))}
-                </select>
+                {Object.values(tournaments).length > 0 && (
+                  <select
+                    value={activeTournamentCode}
+                    onChange={(e) => setActiveTournamentCode(e.target.value)}
+                    className="flex-1 min-w-[160px] bg-[#0B0D12] border border-zinc-800 rounded-xl px-3 py-2 text-xs font-semibold text-zinc-200"
+                  >
+                    {Object.values(tournaments).map((t) => (
+                      <option key={t.code} value={t.code}>
+                        {t.name} ({t.code})
+                      </option>
+                    ))}
+                  </select>
+                )}
 
                 <button
                   onClick={() => setNewTourneyModalOpen(true)}
@@ -1547,133 +1607,137 @@ function MainApp() {
               </form>
             </div>
 
-            {/* Tabela de Classificação Geral */}
-            <div className="bg-[#141821] border border-zinc-800 rounded-2xl p-4 space-y-3 shadow-lg">
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-black text-white flex items-center gap-2">
-                  <Trophy className="w-4 h-4 text-amber-400" />
-                  Classificação Geral da Liga
-                </h3>
-                <span className="text-[11px] text-zinc-400">1º: 4pts • 2º: 2pts • 3º: 1pt</span>
-              </div>
+            {currentTournament && (
+              <>
+                {/* Tabela de Classificação Geral */}
+                <div className="bg-[#141821] border border-zinc-800 rounded-2xl p-4 space-y-3 shadow-lg">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-black text-white flex items-center gap-2">
+                      <Trophy className="w-4 h-4 text-amber-400" />
+                      Classificação Geral ({sortedStandings.length} jogadores)
+                    </h3>
+                    <span className="text-[11px] text-zinc-400">1º: 3pts • 2º: 1pt • Empate: 1pt</span>
+                  </div>
 
-              <div className="space-y-2">
-                {sortedStandings.map((player, index) => {
-                  const isFirst = index === 0;
-                  return (
-                    <div
-                      key={player.name}
-                      className={`p-3 rounded-xl border flex items-center justify-between gap-3 ${
-                        isFirst
-                          ? 'bg-gradient-to-r from-amber-500/15 to-transparent border-amber-500/40'
-                          : 'bg-[#0B0D12] border-zinc-800/90'
-                      }`}
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
+                  <div className="space-y-2">
+                    {sortedStandings.map((player, index) => {
+                      const isFirst = index === 0;
+                      return (
                         <div
-                          className={`w-7 h-7 rounded-lg font-black text-xs flex items-center justify-center shrink-0 ${
-                            index === 0
-                              ? 'bg-amber-400 text-zinc-950'
-                              : index === 1
-                              ? 'bg-zinc-300 text-zinc-950'
-                              : index === 2
-                              ? 'bg-amber-700 text-white'
-                              : 'bg-zinc-800 text-zinc-400'
+                          key={player.name}
+                          className={`p-3 rounded-xl border flex items-center justify-between gap-3 ${
+                            isFirst
+                              ? 'bg-gradient-to-r from-amber-500/15 to-transparent border-amber-500/40'
+                              : 'bg-[#0B0D12] border-zinc-800/90'
                           }`}
                         >
-                          {index + 1}º
-                        </div>
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5">
-                            <span className="font-bold text-sm text-white truncate">{player.name}</span>
-                            <ManaPip colorKey={player.theme || 'C'} />
-                          </div>
-                          <p className="text-[11px] text-zinc-400 truncate">
-                            {player.favoriteCommander} • {player.wins}V / {player.games}J ({player.winRate}%)
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="text-right shrink-0">
-                        <span className="text-lg font-black text-amber-400">{player.points}</span>
-                        <span className="block text-[10px] font-bold uppercase text-zinc-500">pts</span>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Agenda de Próximas Jogatinas */}
-            <div className="bg-[#141821] border border-zinc-800 rounded-2xl p-4 space-y-3 shadow-lg">
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-black text-white flex items-center gap-2">
-                  <Calendar className="w-4 h-4 text-sky-400" />
-                  Agenda de Mesas
-                </h3>
-                <button
-                  onClick={() => setEventModalOpen(true)}
-                  className="px-2.5 py-1.5 rounded-lg bg-sky-500/15 border border-sky-500/40 text-sky-300 text-xs font-bold flex items-center gap-1"
-                >
-                  <Plus className="w-3.5 h-3.5" /> Agendar Mesa
-                </button>
-              </div>
-
-              {(currentTournament.events || []).length === 0 ? (
-                <p className="text-xs text-zinc-500 text-center py-4">
-                  Nenhuma sessão agendada ainda. Marque a próxima jogatina do grupo!
-                </p>
-              ) : (
-                <div className="space-y-2.5">
-                  {currentTournament.events.map((ev) => {
-                    const isConfirmed = ev.confirmed.includes(profile.name);
-                    return (
-                      <div key={ev.id} className="bg-[#0B0D12] border border-zinc-800 rounded-xl p-3 space-y-2">
-                        <div className="flex items-start justify-between gap-2">
-                          <div>
-                            <h4 className="font-bold text-sm text-white">{ev.title}</h4>
-                            <div className="flex flex-wrap items-center gap-3 text-[11px] text-zinc-400 mt-1">
-                              <span className="flex items-center gap-1">
-                                <Calendar className="w-3 h-3 text-amber-400" /> {ev.date}
-                              </span>
-                              <span className="flex items-center gap-1">
-                                <Clock className="w-3 h-3 text-amber-400" /> {ev.time}
-                              </span>
-                              <span className="flex items-center gap-1">
-                                <MapPin className="w-3 h-3 text-rose-400" /> {ev.location}
-                              </span>
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div
+                              className={`w-7 h-7 rounded-lg font-black text-xs flex items-center justify-center shrink-0 ${
+                                index === 0
+                                  ? 'bg-amber-400 text-zinc-950'
+                                  : index === 1
+                                  ? 'bg-zinc-300 text-zinc-950'
+                                  : index === 2
+                                  ? 'bg-amber-700 text-white'
+                                  : 'bg-zinc-800 text-zinc-400'
+                              }`}
+                            >
+                              {index + 1}º
+                            </div>
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5">
+                                <span className="font-bold text-sm text-white truncate">{player.name}</span>
+                                <ManaPip colorKey={player.theme || 'C'} />
+                              </div>
+                              <p className="text-[11px] text-zinc-400 truncate">
+                                {player.favoriteCommander} • {player.wins}V / {player.games}J ({player.winRate}%)
+                              </p>
                             </div>
                           </div>
 
-                          <button
-                            onClick={() => handleToggleConfirmEvent(ev.id)}
-                            className={`px-3 py-1.5 rounded-lg text-xs font-bold shrink-0 transition-all ${
-                              isConfirmed
-                                ? 'bg-emerald-500/20 border border-emerald-500/50 text-emerald-300'
-                                : 'bg-zinc-800 text-zinc-300 hover:bg-zinc-700'
-                            }`}
-                          >
-                            {isConfirmed ? 'Confirmado ✓' : 'Confirmar'}
-                          </button>
+                          <div className="text-right shrink-0">
+                            <span className="text-lg font-black text-amber-400">{player.points}</span>
+                            <span className="block text-[10px] font-bold uppercase text-zinc-500">pts</span>
+                          </div>
                         </div>
-
-                        <div className="flex items-center gap-1.5 flex-wrap pt-1">
-                          <span className="text-[10px] text-zinc-500 font-bold">Na mesa:</span>
-                          {ev.confirmed.map((person) => (
-                            <span
-                              key={person}
-                              className="px-2 py-0.5 rounded-md bg-zinc-800 text-zinc-200 text-[10px] font-semibold"
-                            >
-                              {person}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                    );
-                  })}
+                      );
+                    })}
+                  </div>
                 </div>
-              )}
-            </div>
+
+                {/* Agenda de Próximas Jogatinas */}
+                <div className="bg-[#141821] border border-zinc-800 rounded-2xl p-4 space-y-3 shadow-lg">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-black text-white flex items-center gap-2">
+                      <Calendar className="w-4 h-4 text-sky-400" />
+                      Agenda de Mesas
+                    </h3>
+                    <button
+                      onClick={() => setEventModalOpen(true)}
+                      className="px-2.5 py-1.5 rounded-lg bg-sky-500/15 border border-sky-500/40 text-sky-300 text-xs font-bold flex items-center gap-1"
+                    >
+                      <Plus className="w-3.5 h-3.5" /> Agendar Mesa
+                    </button>
+                  </div>
+
+                  {(currentTournament.events || []).length === 0 ? (
+                    <p className="text-xs text-zinc-500 text-center py-4">
+                      Nenhuma sessão agendada ainda. Marque a próxima jogatina do grupo!
+                    </p>
+                  ) : (
+                    <div className="space-y-2.5">
+                      {currentTournament.events.map((ev) => {
+                        const isConfirmed = ev.confirmed.includes(profile.name);
+                        return (
+                          <div key={ev.id} className="bg-[#0B0D12] border border-zinc-800 rounded-xl p-3 space-y-2">
+                            <div className="flex items-start justify-between gap-2">
+                              <div>
+                                <h4 className="font-bold text-sm text-white">{ev.title}</h4>
+                                <div className="flex flex-wrap items-center gap-3 text-[11px] text-zinc-400 mt-1">
+                                  <span className="flex items-center gap-1">
+                                    <Calendar className="w-3 h-3 text-amber-400" /> {ev.date}
+                                  </span>
+                                  <span className="flex items-center gap-1">
+                                    <Clock className="w-3 h-3 text-amber-400" /> {ev.time}
+                                  </span>
+                                  <span className="flex items-center gap-1">
+                                    <MapPin className="w-3 h-3 text-rose-400" /> {ev.location}
+                                  </span>
+                                </div>
+                              </div>
+
+                              <button
+                                onClick={() => handleToggleConfirmEvent(ev.id)}
+                                className={`px-3 py-1.5 rounded-lg text-xs font-bold shrink-0 transition-all ${
+                                  isConfirmed
+                                    ? 'bg-emerald-500/20 border border-emerald-500/50 text-emerald-300'
+                                    : 'bg-zinc-800 text-zinc-300 hover:bg-zinc-700'
+                                }`}
+                              >
+                                {isConfirmed ? 'Confirmado ✓' : 'Confirmar'}
+                              </button>
+                            </div>
+
+                            <div className="flex items-center gap-1.5 flex-wrap pt-1">
+                              <span className="text-[10px] text-zinc-500 font-bold">Na mesa:</span>
+                              {ev.confirmed.map((person) => (
+                                <span
+                                  key={person}
+                                  className="px-2 py-0.5 rounded-md bg-zinc-800 text-zinc-200 text-[10px] font-semibold"
+                                >
+                                  {person}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
           </div>
         )}
 
@@ -1891,7 +1955,7 @@ function MainApp() {
                   <input
                     type="text"
                     value={profile.name}
-                    onChange={(e) => setProfile((prev) => ({ ...prev, name: e.target.value }))}
+                    onChange={(e) => handleUpdateProfileField('name', e.target.value)}
                     className="w-full bg-[#0B0D12] border border-zinc-800 rounded-xl px-3 py-2.5 text-sm text-white"
                   />
                 </div>
@@ -1901,7 +1965,7 @@ function MainApp() {
                   <input
                     type="text"
                     value={profile.title}
-                    onChange={(e) => setProfile((prev) => ({ ...prev, title: e.target.value }))}
+                    onChange={(e) => handleUpdateProfileField('title', e.target.value)}
                     className="w-full bg-[#0B0D12] border border-zinc-800 rounded-xl px-3 py-2.5 text-sm text-white"
                   />
                 </div>
@@ -1911,7 +1975,7 @@ function MainApp() {
                   <input
                     type="text"
                     value={profile.signatureCommander}
-                    onChange={(e) => setProfile((prev) => ({ ...prev, signatureCommander: e.target.value }))}
+                    onChange={(e) => handleUpdateProfileField('signatureCommander', e.target.value)}
                     className="w-full bg-[#0B0D12] border border-zinc-800 rounded-xl px-3 py-2.5 text-sm text-white"
                   />
                 </div>
@@ -1922,7 +1986,7 @@ function MainApp() {
                     {Object.values(MANA_COLORS).map((c) => (
                       <button
                         key={c.id}
-                        onClick={() => setProfile((prev) => ({ ...prev, favoriteTheme: c.id }))}
+                        onClick={() => handleUpdateProfileField('favoriteTheme', c.id)}
                         className={`py-2.5 rounded-xl border flex flex-col items-center gap-1 transition-all ${
                           profile.favoriteTheme === c.id
                             ? 'bg-zinc-800 border-amber-400 scale-105'
@@ -2072,7 +2136,7 @@ function MainApp() {
               {activeMatch.players.map((p) => (
                 <button
                   key={p.seatIndex}
-                  onClick={() => handleFinalizeMatch(p.seatIndex)}
+                  onClick={() => handleFinalizeMatch(p.seatIndex, false)}
                   className="w-full p-3 rounded-xl bg-[#0B0D12] hover:bg-amber-500/20 border border-zinc-800 hover:border-amber-500/50 flex items-center justify-between text-left transition-all"
                 >
                   <div>
@@ -2080,11 +2144,18 @@ function MainApp() {
                     <p className="text-[11px] text-zinc-400">{p.deckName}</p>
                   </div>
                   <span className="px-2.5 py-1 rounded-lg bg-amber-500 text-zinc-950 font-black text-xs">
-                    +4 pts
+                    +3 pts
                   </span>
                 </button>
               ))}
             </div>
+
+            <button
+              onClick={() => handleFinalizeMatch(null, true)}
+              className="w-full py-2.5 rounded-xl bg-sky-500/20 border border-sky-500/40 text-xs font-black text-sky-300 hover:bg-sky-500/30"
+            >
+              Empate na Mesa (+1 pt para todos)
+            </button>
 
             <button
               onClick={() => {
