@@ -37,11 +37,12 @@ import {
   Edit3,
   Flame,
   Award,
-  ArrowLeft,
   Calendar,
   Clock,
   MapPin,
-  LogOut
+  LogOut,
+  Shield,
+  Users
 } from 'lucide-react';
 
 // ============================================================================
@@ -245,7 +246,6 @@ function LigaCommanderApp() {
   const [toastMessage, setToastMessage] = useState('');
   const [copiedCode, setCopiedCode] = useState(false);
 
-  // Estado de autenticação e login com Google
   const [isAuthenticated, setIsAuthenticated] = useState(() => {
     try {
       return localStorage.getItem('mtg_liga_logged_in') === 'true';
@@ -257,7 +257,6 @@ function LigaCommanderApp() {
   const [authError, setAuthError] = useState('');
   const [quickNameInput, setQuickNameInput] = useState('');
 
-  // Perfil persistente do jogador com playerId estável
   const [profile, setProfile] = useState(() => {
     try {
       const saved = localStorage.getItem('mtg_liga_profile');
@@ -274,7 +273,7 @@ function LigaCommanderApp() {
         };
       }
     } catch {
-      // ignora erro de leitura
+      // ignora
     }
     return {
       playerId: `player-${Date.now()}`,
@@ -287,13 +286,11 @@ function LigaCommanderApp() {
     };
   });
 
-  // Rascunho para edição do nome sem criar entradas a cada tecla
   const [nameDraft, setNameDraft] = useState(profile.name);
   useEffect(() => {
     setNameDraft(profile.name);
   }, [profile.name]);
 
-  // Torneios (inicia limpo sem jogadores fictícios)
   const [tournaments, setTournaments] = useState(() => {
     try {
       const saved = localStorage.getItem('mtg_liga_tournaments');
@@ -304,7 +301,7 @@ function LigaCommanderApp() {
         }
       }
     } catch {
-      // ignora erro de leitura
+      // ignora
     }
     return [];
   });
@@ -317,7 +314,6 @@ function LigaCommanderApp() {
     }
   });
 
-  // Modais e formulários da aba Liga
   const [showNewTourneyModal, setShowNewTourneyModal] = useState(false);
   const [newTourneyTitle, setNewTourneyTitle] = useState('');
   const [newTourneyDate, setNewTourneyDate] = useState('');
@@ -333,14 +329,12 @@ function LigaCommanderApp() {
   const [schedTime, setSchedTime] = useState('19:30');
   const [schedLocation, setSchedLocation] = useState('');
 
-  // Modais e formulários da aba Perfil / Decks
   const [newDeckName, setNewDeckName] = useState('');
   const [newDeckCommander, setNewDeckCommander] = useState('');
   const [newDeckTheme, setNewDeckTheme] = useState('Azorius');
   const [editingDeckId, setEditingDeckId] = useState(null);
 
-  // Controles da Mesa (40 vidas, comandante, dados, encerramento)
-  const [tableOrientation, setTableOrientation] = useState('grid'); // 'grid' | 'face-to-face'
+  const [tableOrientation, setTableOrientation] = useState('grid');
   const [diceResult, setDiceResult] = useState(null);
   const [showFinishMatchModal, setShowFinishMatchModal] = useState(false);
   const [selectedFirstPlaceId, setSelectedFirstPlaceId] = useState('');
@@ -360,21 +354,19 @@ function LigaCommanderApp() {
     }, 2800);
   };
 
-  // Salva perfil localmente
   useEffect(() => {
     try {
       localStorage.setItem('mtg_liga_profile', JSON.stringify(profile));
     } catch {
-      // ignora erro
+      // ignora
     }
   }, [profile]);
 
-  // Salva torneios localmente
   useEffect(() => {
     try {
       localStorage.setItem('mtg_liga_tournaments', JSON.stringify(tournaments));
     } catch {
-      // ignora erro
+      // ignora
     }
   }, [tournaments]);
 
@@ -384,7 +376,7 @@ function LigaCommanderApp() {
         localStorage.setItem('mtg_liga_selected_tourney', selectedTournamentId);
       }
     } catch {
-      // ignora erro
+      // ignora
     }
   }, [selectedTournamentId]);
 
@@ -399,7 +391,6 @@ function LigaCommanderApp() {
     }
   }, [currentTournament, selectedTournamentId]);
 
-  // Observa estado de autenticação do Firebase
   useEffect(() => {
     let unsub = () => {};
     try {
@@ -424,12 +415,11 @@ function LigaCommanderApp() {
         }
       });
     } catch {
-      // ignora se firebase estiver em modo demo
+      // ignora
     }
     return () => unsub();
   }, []);
 
-  // Sincronização em tempo real do torneio ativo com Firestore
   useEffect(() => {
     if (!currentTournament?.id) {
       setCloudSyncStatus('live');
@@ -467,7 +457,6 @@ function LigaCommanderApp() {
     return () => unsubscribe();
   }, [currentTournament?.id]);
 
-  // Publica alterações do torneio ativo no Firestore
   const syncTournamentToCloud = async (updatedTourney) => {
     if (!updatedTourney?.id) return;
     try {
@@ -483,17 +472,15 @@ function LigaCommanderApp() {
     setTournaments((prev) => {
       const targetId = selectedTournamentId || prev[0]?.id;
       if (!targetId) return prev;
-      const next = prev.map((tourney) => {
+      return prev.map((tourney) => {
         if (tourney.id !== targetId) return tourney;
         const computed = typeof updaterFn === 'function' ? updaterFn(tourney) : updaterFn;
         syncTournamentToCloud(computed);
         return computed;
       });
-      return next;
     });
   };
 
-  // Sincroniza dados do perfil com o registro único (playerId) na tabela e na mesa
   const applyProfileToLeagueAndTable = (nextProfile) => {
     const cleanName = (nextProfile.name || '').trim();
     if (!cleanName) return;
@@ -576,7 +563,6 @@ function LigaCommanderApp() {
     applyProfileToLeagueAndTable(updated);
   };
 
-  // Login com Conta Google
   const handleGoogleLogin = async () => {
     setAuthError('');
     setAuthLoading(true);
@@ -637,7 +623,7 @@ function LigaCommanderApp() {
     try {
       await signOut(auth);
     } catch {
-      // ignora erro se não estiver autenticado no Firebase
+      // ignora
     }
     setIsAuthenticated(false);
     try {
@@ -647,9 +633,6 @@ function LigaCommanderApp() {
     }
   };
 
-  // ==========================================================================
-  // AÇÕES DA LIGA / TORNEIO
-  // ==========================================================================
   const handleCreateTournament = (e) => {
     e.preventDefault();
     const activeName = (nameDraft || profile.name || '').trim() || 'Planeswalker';
@@ -787,9 +770,6 @@ function LigaCommanderApp() {
     showToast('Rodada agendada!');
   };
 
-  // ==========================================================================
-  // AÇÕES DA MESA DE COMMANDER (DINÂMICA COM JOGADORES DA LIGA)
-  // ==========================================================================
   const leaguePlayersList = useMemo(() => {
     if (!currentTournament?.standings) return [];
     return Object.values(currentTournament.standings).filter((entry) => entry && entry.name);
@@ -1070,9 +1050,6 @@ function LigaCommanderApp() {
     });
   };
 
-  // ==========================================================================
-  // PONTUAÇÃO OFICIAL: 1º = 3 PTS, 2º = 1 PT, 3º/4º = 0 PTS, EMPATE = +1 PT TODOS
-  // ==========================================================================
   const finalizeMatchPoints = ({ isDraw = false }) => {
     if (!currentTournament || !activeMatch) return;
     const seats = activeMatch.players || [];
@@ -1168,9 +1145,6 @@ function LigaCommanderApp() {
     );
   };
 
-  // ==========================================================================
-  // AÇÕES DE DECKS NO PERFIL
-  // ==========================================================================
   const handleSaveDeck = (e) => {
     e.preventDefault();
     if (!newDeckName.trim()) return;
@@ -1210,7 +1184,6 @@ function LigaCommanderApp() {
     }));
   };
 
-  // Classificação ordenada da liga
   const sortedStandings = useMemo(() => {
     if (!currentTournament?.standings) return [];
     return Object.values(currentTournament.standings)
@@ -1222,9 +1195,6 @@ function LigaCommanderApp() {
       });
   }, [currentTournament]);
 
-  // ==========================================================================
-  // TELA DE LOGIN COM GOOGLE
-  // ==========================================================================
   if (!isAuthenticated) {
     return (
       <ErrorBoundary>
@@ -1283,7 +1253,6 @@ function LigaCommanderApp() {
   return (
     <ErrorBoundary>
       <div className="min-h-[100dvh] bg-[#0B0D12] text-zinc-100 flex flex-col pb-24 font-sans selection:bg-amber-500/30">
-        {/* CABEÇALHO SUPERIOR */}
         <header className="sticky top-0 z-30 bg-[#0B0D12]/90 backdrop-blur-md border-b border-zinc-800/80 px-4 py-3">
           <div className="max-w-4xl mx-auto flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
@@ -1330,21 +1299,15 @@ function LigaCommanderApp() {
           </div>
         </header>
 
-        {/* TOAST DE NOTIFICAÇÃO */}
         {toastMessage && (
           <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl bg-amber-500 text-zinc-950 font-black text-xs shadow-xl">
             {toastMessage}
           </div>
         )}
 
-        {/* CONTEÚDO PRINCIPAL */}
         <main className="flex-1 max-w-4xl w-full mx-auto p-4 space-y-5">
-          {/* ================================================================== */}
-          {/* ABA 1: LIGA & CLASSIFICAÇÃO                                        */}
-          {/* ================================================================== */}
           {activeTab === 'league' && (
             <div className="space-y-5">
-              {/* Ações rápidas de Torneio */}
               <div className="flex flex-wrap items-center justify-between gap-3 bg-[#141821] border border-zinc-800 rounded-2xl p-4">
                 <div className="space-y-1">
                   <p className="text-xs font-black text-white uppercase tracking-wider">
@@ -1376,7 +1339,6 @@ function LigaCommanderApp() {
                 </div>
               </div>
 
-              {/* Seletor de torneios existentes */}
               {tournaments.length > 1 && (
                 <div className="flex items-center gap-2 overflow-x-auto pb-1">
                   {tournaments.map((t) => (
@@ -1423,7 +1385,6 @@ function LigaCommanderApp() {
                 </div>
               ) : (
                 <>
-                  {/* TABELA DE CLASSIFICAÇÃO */}
                   <section className="bg-[#141821] border border-zinc-800 rounded-2xl overflow-hidden">
                     <div className="px-4 py-3.5 border-b border-zinc-800 flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
@@ -1498,7 +1459,6 @@ function LigaCommanderApp() {
                     )}
                   </section>
 
-                  {/* AGENDA DA LIGA */}
                   <section className="bg-[#141821] border border-zinc-800 rounded-2xl p-4 space-y-3">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
@@ -1550,9 +1510,6 @@ function LigaCommanderApp() {
             </div>
           )}
 
-          {/* ================================================================== */}
-          {/* ABA 2: MESA DE COMMANDER (QUANTIDADE DINÂMICA DE JOGADORES)       */}
-          {/* ================================================================== */}
           {activeTab === 'table' && (
             <div className="space-y-4">
               {!activeMatch ? (
@@ -1572,7 +1529,6 @@ function LigaCommanderApp() {
                 </div>
               ) : (
                 <>
-                  {/* Barra de controle da mesa */}
                   <div className="bg-[#141821] border border-zinc-800 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <span className="px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-400/40 text-amber-300 text-xs font-black">
@@ -1667,7 +1623,6 @@ function LigaCommanderApp() {
                     </div>
                   )}
 
-                  {/* Grade de assentos adaptativa à quantidade de jogadores */}
                   <div
                     className={`grid gap-3.5 ${
                       (activeMatch.players || []).length <= 2
@@ -1760,7 +1715,6 @@ function LigaCommanderApp() {
                             </div>
                           </div>
 
-                          {/* Contador principal de Vida (40 inicial) */}
                           <div className="bg-[#0B0D12] border border-zinc-800/90 rounded-2xl p-3 flex items-center justify-between">
                             <div className="flex items-center gap-1.5">
                               <button
@@ -1806,7 +1760,6 @@ function LigaCommanderApp() {
                             </div>
                           </div>
 
-                          {/* Contadores auxiliares: Veneno, Experiência, Energia, Taxa */}
                           <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-center">
                             <div className="bg-[#0B0D12] border border-zinc-800/90 rounded-xl p-1.5">
                               <div className="flex items-center justify-center gap-1 text-[10px] text-lime-400 font-bold">
@@ -1913,7 +1866,6 @@ function LigaCommanderApp() {
                             </div>
                           </div>
 
-                          {/* Counters livres / personalizados do jogador */}
                           <div className="space-y-1.5 pt-1 border-t border-zinc-800/70">
                             {Array.isArray(seat.customCounters) && seat.customCounters.length > 0 && (
                               <div className="flex flex-wrap gap-1.5">
@@ -1996,9 +1948,6 @@ function LigaCommanderApp() {
             </div>
           )}
 
-          {/* ================================================================== */}
-          {/* ABA 3: ESTATÍSTICAS & HISTÓRICO                                   */}
-          {/* ================================================================== */}
           {activeTab === 'stats' && (
             <div className="space-y-4">
               <section className="bg-[#141821] border border-zinc-800 rounded-2xl p-4 space-y-3">
@@ -2073,9 +2022,6 @@ function LigaCommanderApp() {
             </div>
           )}
 
-          {/* ================================================================== */}
-          {/* ABA 4: PERFIL, IDENTIDADE DE MANA E DECKS                          */}
-          {/* ================================================================== */}
           {activeTab === 'profile' && (
             <div className="space-y-4">
               <section className="bg-[#141821] border border-zinc-800 rounded-2xl p-4 space-y-4">
@@ -2170,7 +2116,6 @@ function LigaCommanderApp() {
                 </div>
               </section>
 
-              {/* GRIMÓRIO DE DECKS */}
               <section className="bg-[#141821] border border-zinc-800 rounded-2xl p-4 space-y-4">
                 <div className="flex items-center gap-2">
                   <BookOpen className="w-4 h-4 text-amber-400" />
@@ -2260,7 +2205,6 @@ function LigaCommanderApp() {
           )}
         </main>
 
-        {/* BARRA DE NAVEGAÇÃO INFERIOR */}
         <nav className="fixed bottom-0 inset-x-0 z-30 bg-[#0B0D12]/95 backdrop-blur-md border-t border-zinc-800/90 px-2 py-1.5">
           <div className="max-w-4xl mx-auto grid grid-cols-4 gap-1">
             {[
@@ -2290,7 +2234,6 @@ function LigaCommanderApp() {
           </div>
         </nav>
 
-        {/* MODAL: NOVO TORNEIO */}
         {showNewTourneyModal && (
           <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
             <form
@@ -2359,7 +2302,6 @@ function LigaCommanderApp() {
           </div>
         )}
 
-        {/* MODAL: ENTRAR COM CÓDIGO */}
         {showJoinModal && (
           <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
             <form
@@ -2416,7 +2358,6 @@ function LigaCommanderApp() {
           </div>
         )}
 
-        {/* MODAL: AGENDAR RODADA */}
         {showAddScheduleModal && (
           <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
             <form
@@ -2491,7 +2432,6 @@ function LigaCommanderApp() {
           </div>
         )}
 
-        {/* MODAL: GERENCIAR COUNTERS DO JOGADOR */}
         {countersModalSeatId && activeMatch && (() => {
           const targetSeat = (activeMatch.players || []).find((p) => p.id === countersModalSeatId);
           if (!targetSeat) return null;
@@ -2517,7 +2457,6 @@ function LigaCommanderApp() {
                   </button>
                 </div>
 
-                {/* Status da mesa */}
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
@@ -2543,7 +2482,6 @@ function LigaCommanderApp() {
                   </button>
                 </div>
 
-                {/* Counters padrão */}
                 <div className="space-y-2">
                   {[
                     { key: 'poison', label: 'Marcadores de Veneno (10 = derrota)', value: targetSeat.poison ?? 0, step: 1 },
@@ -2579,7 +2517,6 @@ function LigaCommanderApp() {
                   ))}
                 </div>
 
-                {/* Criar / gerenciar counters personalizados */}
                 <div className="space-y-2 pt-2 border-t border-zinc-800">
                   <label className="block text-[11px] font-bold text-zinc-400">
                     Novo Counter Personalizado (Ex: Tempestade, Radiação, Tesouro, +1/+1)
@@ -2671,7 +2608,6 @@ function LigaCommanderApp() {
           );
         })()}
 
-        {/* MODAL: DANO DE COMANDANTE */}
         {commanderModalSeatId && activeMatch && (
           <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
             <div className="w-full max-w-md bg-[#141821] border border-zinc-800 rounded-3xl p-5 space-y-4">
@@ -2741,7 +2677,6 @@ function LigaCommanderApp() {
           </div>
         )}
 
-        {/* MODAL: ENCERRAR PARTIDA E PONTUAR (1º = 3 PTS, 2º = 1 PT, EMPATE = +1 PT TODOS) */}
         {showFinishMatchModal && activeMatch && (
           <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
             <div className="w-full max-w-md bg-[#141821] border border-zinc-800 rounded-3xl p-5 space-y-4">
