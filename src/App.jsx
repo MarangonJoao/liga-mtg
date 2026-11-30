@@ -27,7 +27,6 @@ import {
 // ============================================================================
 // INICIALIZAÇÃO DO FIREBASE (COLE SUAS CHAVES DO FIREBASE AQUI QUANDO CRIAR)
 // ============================================================================
-const firebaseConfig = typeof __firebase_config !== 'undefined' 
 const firebaseConfig = {
 
   apiKey: "AIzaSyB9i9TQDw2c_v8_jGrm2w57kCpY5Wx56Nw",
