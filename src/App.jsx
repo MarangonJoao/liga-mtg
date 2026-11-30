@@ -65,6 +65,7 @@ const firebaseConfig = {
   measurementId: "G-78KYR0T309"
 
 };
+
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const googleProvider = new GoogleAuthProvider();
